@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Siber Tehdit İstihbarat Merkezi</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: #111827;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent-cyan: #00f2fe;
+            --accent-blue: #4facfe;
+            --danger: #ff3366;
+            --success: #00ffcc;
+            --border-color: #1e293b;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); color: var(--text-main); margin: 0; padding: 50px; display: flex; justify-content: center; }
+        .card { background: var(--card-bg); padding: 40px; border-radius: 12px; box-shadow: 0 0 30px rgba(0, 242, 254, 0.05); border: 1px solid var(--border-color); width: 100%; max-width: 1000px; text-align: center; }
+        h2 { color: var(--text-main); margin-top: 0; letter-spacing: 2px; font-weight: 600; font-family: monospace; }
+        input[type="text"] { width: 90%; padding: 15px; margin: 20px 0; background-color: #0f172a; border: 1px solid var(--border-color); border-radius: 6px; color: var(--accent-cyan); font-size: 16px; outline: none; font-family: monospace; transition: all 0.3s ease; box-sizing: border-box; }
+        input[type="text"]:focus { border-color: var(--accent-cyan); box-shadow: 0 0 15px rgba(0, 242, 254, 0.2); }
+        input[type="text"]::placeholder { color: #475569; }
+        button { padding: 12px 35px; font-size: 15px; font-weight: bold; background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-cyan) 100%); color: #0b0f19; border: none; border-radius: 6px; cursor: pointer; transition: 0.3s; text-transform: uppercase; letter-spacing: 1.5px; font-family: monospace; }
+        button:hover { box-shadow: 0 0 20px rgba(0, 242, 254, 0.4); transform: translateY(-2px); }
+        .result { margin-top: 30px; padding: 25px; border-radius: 8px; background-color: #0f172a; border: 1px solid var(--border-color); }
+        .score { font-size: 38px; font-weight: bold; color: var(--danger); margin: 15px 0; font-family: monospace; text-shadow: 0 0 15px rgba(255, 51, 102, 0.4); }
+        .details { color: var(--text-muted); font-size: 15px; margin-top: 15px; line-height: 1.8; }
+        .details b { color: var(--text-main); }
+        .btn-report { background: transparent; border: 1px solid var(--accent-cyan); color: var(--accent-cyan); padding: 10px 20px; text-decoration: none; border-radius: 6px; font-weight: bold; transition: all 0.3s ease; font-family: monospace; text-transform: uppercase; font-size: 13px; }
+        .btn-report:hover { background: rgba(0, 242, 254, 0.1); box-shadow: 0 0 15px rgba(0, 242, 254, 0.3); }
+        .plot-img { width: 100%; border-radius: 8px; border: 1px solid var(--border-color); filter: invert(0.85) hue-rotate(180deg); opacity: 0.9; transition: opacity 0.3s; }
+        .plot-img:hover { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2><span style="color: var(--accent-cyan);">>_</span> CYBER_THREAT_ANALYZER</h2>
+        <form method="POST">
+            <input type="text" name="url" placeholder="Hedef URL adresini girin..." required value="{{ url|default('') }}">
+            <br>
+            <button type="submit">Sistemi Tarat</button>
+        </form>
+
+        {% if score is not none %}
+        <div class="result">
+            <p style="word-wrap: break-word; font-family: monospace; color: var(--text-muted);">Target: <span style="color: var(--text-main);">{{ url }}</span></p>
+            
+            {% if ai_prediction %}
+            <div style="background-color: #161b28; padding: 20px; border-radius: 8px; margin-bottom: 25px; border: 1px solid {{ '#ff3366' if ai_prediction == 'ZARARLI' else '#00ffcc' }}; box-shadow: 0 0 20px {{ 'rgba(255,51,102,0.15)' if ai_prediction == 'ZARARLI' else 'rgba(0,255,204,0.15)' }};">
+                <h2 style="margin: 0; color: {{ '#ff3366' if ai_prediction == 'ZARARLI' else '#00ffcc' }}; letter-spacing: 3px; font-family: monospace; text-shadow: 0 0 10px {{ 'rgba(255,51,102,0.5)' if ai_prediction == 'ZARARLI' else 'rgba(0,255,204,0.5)' }};">[ {{ ai_prediction }} ]</h2>
+                <p style="margin: 10px 0 0 0; font-size: 15px; color: var(--text-muted);">AI Güven Sınırı: <b style="color: var(--text-main); font-family: monospace;">%{{ '%.2f'|format(ai_prob) }}</b> (Zararlı İhtimali)</p>
+            </div>
+            {% endif %}
+            
+            {% if fuzzy_matches %}
+            <div style="margin-top: 25px; padding: 15px; background-color: rgba(255,51,102,0.1); border-left: 4px solid var(--danger); border-radius: 4px; text-align: left;">
+                <h4 style="margin-top: 0; color: var(--danger); margin-bottom: 12px; font-family: monospace;">>_ FUZZY_PHISHING_ALERT (LEVENSHTEIN)</h4>
+                <p style="margin:0; font-size: 14px; color: var(--text-main);">Yapay zeka, URL içerisinde bilinen kurumlara bilerek hatalı yazılmış (oltalama) kelimeler tespit etti:</p>
+                <ul style="margin: 10px 0 0 0; color: var(--danger); font-family: monospace; font-size: 15px;">
+                    {% for m in fuzzy_matches %}
+                    <li>Hedef: <b style="color: #fff;">{{ m.gercek|upper }}</b> -> (Yazılan: <i style="text-decoration: underline; color:#fff;">{{ m.sahte }}</i>)</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+            
+            <p style="font-family: monospace; color: var(--text-muted); margin-bottom: 5px;">KLASİK_RİSK_SKORU</p>
+            <div class="score">{{ score }}</div>
+            <div class="details">
+                Uzunluk: <b>{{ length }}</b> | Özel Karakter: <b>{{ special }}</b> | Nokta: <b>{{ dots }}</b><br>
+                Shannon Entropisi: <b>{{ '%.2f'|format(entropy) }}</b> | Oltalama (Phishing): <b style="color: {{ 'var(--danger)' if phishing > 0 else 'var(--success)' }}">{{ 'TESPİT EDİLDİ' if phishing > 0 else 'TEMİZ' }}</b> | IP Yönlendirmesi: <b style="color: {{ 'var(--danger)' if is_ip else 'var(--success)' }}">{{ 'EVET' if is_ip else 'HAYIR' }}</b>
+            </div>
+            
+            {% if whois_data %}
+            <div style="margin-top: 25px; padding: 15px; background-color: #0f172a; border-left: 4px solid var(--accent-cyan); border-radius: 4px; text-align: left;">
+                <h4 style="margin-top: 0; color: var(--accent-cyan); margin-bottom: 12px; font-family: monospace;">>_ WHOIS_SORGUSU</h4>
+                <div style="display: flex; flex-wrap: wrap; gap: 15px; font-size: 14px; color: var(--text-muted);">
+                    <div><b style="color: var(--text-main);">Kök Domain:</b> {{ whois_data.domain }}</div>
+                    <div><b style="color: var(--text-main);">Kayıt Tarihi:</b> {{ whois_data.creation_date }}</div>
+                    <div><b style="color: var(--text-main);">Sağlayıcı:</b> {{ whois_data.registrar }}</div>
+                    {% if whois_data.age_days %}
+                    <div><b style="color: var(--text-main);">Alan Adı Yaşı:</b> <span style="color: {{ 'var(--danger)' if whois_data.age_days < 90 else 'var(--success)' }}; font-weight: bold; text-shadow: 0 0 5px {{ 'rgba(255,51,102,0.4)' if whois_data.age_days < 90 else 'rgba(0,255,204,0.4)' }};">{{ whois_data.age_days }} gün</span></div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <hr style="margin: 40px 0; border: 0; border-top: 1px solid var(--border-color);">
+        <div style="text-align: center; margin-bottom: 30px;">
+            <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 15px;">Modelin eğitildiği devasa USOM Veri Seti (468.000+ URL) istatistiklerini, AI Özellik Önem Derecelerini (Feature Importance) ve Dağılım Grafiklerini inceleyin.</p>
+            <a href="/report" class="btn-report" style="display: inline-block; padding: 15px 30px; font-size: 16px;">📊 DETAYLI VERİ SETİ RAPORUNU GÖR ↗</a>
+        </div>
+    </div>
+</body>
+</html>
